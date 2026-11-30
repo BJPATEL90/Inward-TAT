@@ -93,7 +93,10 @@ function monthlyDailyMerge_(state, capture, sourceId, capturedAt) {
   const retainedRecords = state.records.filter(function (record) {
     if (!record || !record.values || record.values._sourceType !== "DAILY_FACT") return true;
     const fact = record.values.fact || [];
-    const unloading = parseDateTime_(fact[4]);
+    const rawUnloading = fact[4];
+    const unloading = rawUnloading instanceof Date
+      ? rawUnloading
+      : parseDateTime_(rawUnloading) || (/^\d{4}-\d{2}-\d{2}T/.test(String(rawUnloading || "")) ? new Date(rawUnloading) : null);
     return !monthlyContainsTimestamp_(capture.month, unloading);
   });
   const merged = reconcileMonthlyRecords_(retainedRecords, incoming);
