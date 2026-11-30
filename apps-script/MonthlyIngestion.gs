@@ -394,7 +394,23 @@ function calculateMonthlyRevision_(month, records, config) {
   const baseFacts = calculated.facts.filter(function (row) {
     return monthlyContainsTimestamp_(month, row[4]);
   });
-  const facts = monthlyDailyExceptionOverlay_(monthlyDailyFactOverlay_(records, baseFacts, month));
+  const dailyFacts = records.filter(function (record) {
+    return record.values && record.values._sourceType === "DAILY_FACT" && Array.isArray(record.values.fact);
+  });
+  const dailyKeys = new Set(dailyFacts.map(function (record) { return String(record.values.fact[0] || ""); }));
+  const completedDailyGrns = new Set(dailyFacts.filter(function (record) {
+    return String(record.values.fact[13] || "") === "COMPLETE";
+  }).map(function (record) { return String(record.values.fact[3] || "").trim(); }).filter(Boolean));
+  // When the daily Fact snapshot has a completed key for a GRN, suppress an
+  // older source-derived incomplete row for the same GRN whose facility/SKU
+  // key no longer matches. This prevents November MIS from showing both the
+  // corrected EXPORT transaction and its obsolete SL Mother Hub pending twin.
+  const overlaidFacts = monthlyDailyFactOverlay_(records, baseFacts, month).filter(function (row) {
+    if (dailyKeys.has(String(row[0] || "")) || row[13] !== "INCOMPLETE") return true;
+    const grn = String(row[3] || "").trim();
+    return !(completedDailyGrns.has(grn) && /NO_GRN_MATCH|NO_GOODS_MATCH/.test(String(row[14] || "")));
+  });
+  const facts = monthlyDailyExceptionOverlay_(overlaidFacts);
   const excludedSkus = new Set(String(config.OWN_EXCLUDED_SKUS || config.EXCLUDED_SKUS || "").split(/[|,;\n]/).map(normalizeSku_).filter(Boolean));
   function summarize(rows) {
     const excluded = rows.filter(function (row) { return row[1] === "OWN" && excludedSkus.has(row[2]); });
