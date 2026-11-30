@@ -84,7 +84,18 @@ function monthlyDailyMerge_(state, capture, sourceId, capturedAt) {
       values: { _sourceType: "DAILY_FACT", fact: fact, goodsKey: goodsKey,
         grnKey: pointers.grn.get(Number(fact[17])) || null, putawayKey: pointers.putaway.get(Number(fact[18])) || null } });
   });
-  const merged = reconcileMonthlyRecords_(state.records, incoming);
+  // A daily sync is a replacement snapshot for the selected month. Retaining
+  // DAILY_FACT records that are absent from the current Fact sheet leaves stale
+  // keys (for example an old SL Mother Hub SKU beside the completed EXPORT key)
+  // permanently visible in Monthly MIS. Preserve other months and all source
+  // evidence, but remove only prior daily facts inside this month before merge.
+  const retainedRecords = state.records.filter(function (record) {
+    if (!record || !record.values || record.values._sourceType !== "DAILY_FACT") return true;
+    const fact = record.values.fact || [];
+    const unloading = parseDateTime_(fact[4]);
+    return !monthlyContainsTimestamp_(capture.month, unloading);
+  });
+  const merged = reconcileMonthlyRecords_(retainedRecords, incoming);
   const oldFacts = new Map((state.calculations && state.calculations.facts || []).map(function (fact) { return [fact[0], fact]; }));
   const changes = { transactions: capture.facts.length, added: 0, changed: 0, unchanged: 0, becameComplete: 0, becamePending: 0, manuallyClosed: 0 };
   capture.facts.forEach(function (fact) {
