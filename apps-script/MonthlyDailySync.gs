@@ -1,4 +1,5 @@
 /** Read-only daily capture; publication writes only immutable monthly archives. */
+const MONTHLY_DAILY_SYNC_MERGE_VERSION_ = 2;
 function monthlyDailyValues_(value, header) {
   if (!(value instanceof Date)) return value == null ? "" : value;
   if (/Timestamp|Last Updated|Imported At|Calculated At|Action At/i.test(header)) return Utilities.formatDate(value, "Asia/Kolkata", "yyyy-MM-dd HH:mm:ss");
@@ -122,7 +123,7 @@ function syncMonthlyDaily_(parameters, user) {
     const hash = monthlyBackfillDigest_(content);
     const state = readMonthlyState_(month);
     if (apply && (String(parameters.expectedRevision) !== String(state.revision) || parameters.captureHash !== hash)) throw new Error("Daily or monthly data changed after preview. Preview the sync again.");
-    if (state.lastDailySync && state.lastDailySync.hash === hash && state.lastDailySync.revision === state.revision) return { ok: true, duplicate: true, revision: state.revision, sync: state.lastDailySync.counts };
+    if (state.lastDailySync && state.lastDailySync.mergeVersion === MONTHLY_DAILY_SYNC_MERGE_VERSION_ && state.lastDailySync.hash === hash && state.lastDailySync.revision === state.revision) return { ok: true, duplicate: true, revision: state.revision, sync: state.lastDailySync.counts };
     const capturedAt = new Date().toISOString();
     const merged = monthlyDailyMerge_(state, capture, "DAILY_PREVIEW", capturedAt);
     if (!apply) return { ok: true, preview: true, revision: state.revision, captureHash: hash, sync: merged.preview };
@@ -137,7 +138,7 @@ function syncMonthlyDaily_(parameters, user) {
       status: ["FINAL", "REVISION_PENDING"].includes(state.status) ? "REVISION_PENDING" : "PROVISIONAL",
       updatedAt: capturedAt, updatedBy: user.email, records: merged.records, changes: merged.changes,
       lastReconciliation: merged.counts,
-      lastDailySync: { hash: hash, revision: state.revision + 1, capturedAt: capturedAt, counts: merged.preview, fileId: archive.getId() },
+      lastDailySync: { mergeVersion: MONTHLY_DAILY_SYNC_MERGE_VERSION_, hash: hash, revision: state.revision + 1, capturedAt: capturedAt, counts: merged.preview, fileId: archive.getId() },
       sources: state.sources.concat([{ type: "DAILY_SYNC", facility: "ALL", fileId: archive.getId(), hash: hash, extractedAt: capturedAt,
         acceptedRows: capture.facts.length, coverageDeclared: false, completeMonthCoverage: false }]),
       calculationConfig: { OWN_EXCLUDED_SKUS: String(config.OWN_EXCLUDED_SKUS || config.EXCLUDED_SKUS || ""),
