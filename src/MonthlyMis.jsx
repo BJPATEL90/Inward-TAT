@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { loadMonthlyStatus, refreshMonthlySources, uploadMonthlySource, downloadMonthlyCsv, loadMonthlyInbox, importMonthlyInbox, syncMonthlyDaily } from "./api";
+import { loadMonthlyStatus, refreshMonthlySources, uploadMonthlySource, downloadMonthlyCsv, loadMonthlyInbox, previewMonthlyInbox, previewMonthlySource, importMonthlyInbox, syncMonthlyDaily } from "./api";
 import "./monthly-mis.css";
 
 function previousMonth() {
@@ -89,6 +89,19 @@ export default function MonthlyMis() {
       const source = { month: selected, type, facility,
         periodStart: `${from}:00+05:30`, periodEndExclusive: `${through}:00+05:30`, extractedAt: `${extracted}:00+05:30`,
       };
+      const preview = importMode === "EMAIL"
+        ? await previewMonthlyInbox(selected, { month: selected, messageId, type: "AUTO" })
+        : await previewMonthlySource(selected, { ...source, filename: file.name, content: await file.text() });
+      const changes = preview.changeSummary || {};
+      const summary = `New: ${changes.added || 0}; changed: ${changes.changed || 0}; removed: ${changes.removed || 0}; unchanged: ${changes.unchanged || 0}.\n\n`;
+      if (preview.noChanges) {
+        setNotice("No source changes detected. No new revision was created.");
+        return;
+      }
+      if (!window.confirm(summary + "Create a new monthly revision and recalculate KPIs?")) {
+        setNotice("Update rejected. Existing monthly revision was preserved.");
+        return;
+      }
       const result = importMode === "EMAIL"
         ? await importMonthlyInbox(selected, { month: selected, messageId, simple: true, ...(emailFacility ? { facility: emailFacility } : {}) })
         : await uploadMonthlySource(selected, { ...source, filename: file.name, content: await file.text() });
