@@ -108,6 +108,8 @@ export function syncMonthlyDaily(month, preview) { return requestMonthly("monthl
   preview ? { apply: "true", expectedRevision: String(preview.revision), captureHash: preview.captureHash } : { apply: "false" }); }
 export function uploadMonthlySource(month, source) { return requestMonthly("monthlyUpload", month, source); }
 export function loadMonthlyInbox(month, source) { return requestMonthly("monthlyInbox", month, source); }
+export function previewMonthlyInbox(month, source) { return requestMonthly("monthlyPreview", month, source); }
+export function previewMonthlySource(month, source) { return requestMonthly("monthlyPreview", month, source); }
 export function importMonthlyInbox(month, source) { return requestMonthly("monthlyEmailImport", month, source); }
 export function downloadMonthlyReport(month, revision) { return requestMonthly("monthlyReport", month, null, { revision: String(revision) }); }
 export function downloadMonthlyCsv(month, revision) { return requestMonthly("monthlyCsv", month, null, { revision: String(revision) }); }
