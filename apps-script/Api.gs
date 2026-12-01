@@ -74,7 +74,7 @@ function handleApiRequest_(event) {
       if (action === "monthlypreview") {
         const request = JSON.parse(String(event.parameter.source || "{}"));
         if (request.month !== month) throw new Error("Preview source month differs from the selected month.");
-        return apiResponse_(previewMonthlySource_(request, auth.user), event);
+        return apiResponse_(request.messageId ? previewMonthlyInbox_(request, auth.user) : previewMonthlySource_(request, auth.user), event);
       }
       if (action === "monthlyreport") return apiResponse_(createMonthlyMis_(month, event.parameter.revision, auth.user), event);
       if (action === "monthlycsv") return apiResponse_(createMonthlyCsv_(month, event.parameter.revision, auth.user), event);
