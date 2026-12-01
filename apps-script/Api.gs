@@ -44,7 +44,7 @@ function handleApiRequest_(event) {
       );
       return apiResponse_(auth, event);
     }
-    if (["dashboard", "manualtaskaction", "saveexception", "exceptionbulkpreview", "exceptionbulkapply", "putawayanalysis", "monthlystatus", "monthlyupload", "monthlyrefresh", "monthlyreport", "monthlycsv", "monthlyinbox", "monthlyemailimport", "monthlydailysync"].indexOf(action) === -1) {
+    if (["dashboard", "manualtaskaction", "saveexception", "exceptionbulkpreview", "exceptionbulkapply", "putawayanalysis", "monthlystatus", "monthlyupload", "monthlyrefresh", "monthlyreport", "monthlycsv", "monthlyinbox", "monthlyemailimport", "monthlydailysync", "monthlypreview"].indexOf(action) === -1) {
       return jsonResponse_({ ok: false, error: "Unsupported action: " + action });
     }
 
