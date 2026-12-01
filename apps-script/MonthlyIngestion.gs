@@ -311,6 +311,41 @@ function listMonthlyInbox_(request, user) {
     note: "Email dates are not extraction coverage. Verify the actual report filter and generation time before importing." };
 }
 
+function previewMonthlySource_(source, user) {
+  const config = monthlyAccess_(user);
+  const parsed = monthlyParseCsv_(source);
+  const state = readMonthlyState_(source.month);
+  const merged = source.type === "GOODS_INWARD" && source.channel === "GOOGLE_SHEET" && source.goodsSnapshotMode === "SHEET_ROWS_V1"
+    ? reconcileMonthlyGoodsSnapshot_(state.records, parsed.records, source)
+    : reconcileMonthlyRecords_(state.records, parsed.records);
+  return Object.assign(monthlyPublicState_(state), {
+    preview: true,
+    noChanges: !merged.changes.length,
+    sourceRows: parsed.sourceRows,
+    acceptedRows: parsed.records.length,
+    changeSummary: merged.counts || {},
+  });
+}
+
+function previewMonthlyInbox_(request, user) {
+  const config = monthlyAccess_(user);
+  if (!/^[a-fA-F0-9]+$/.test(String(request.messageId || ""))) throw new Error("Select a listed export email.");
+  const descriptor = monthlyInboxDescriptor_(GmailApp.getMessageById(request.messageId), request.type || "AUTO", config);
+  if (!descriptor.processable) throw new Error(descriptor.issue);
+  const window = monthlyWindow_(request.month);
+  const extracted = descriptor.extractedAt || descriptor.receivedAt;
+  const end = new Date(Math.min(window.end.getTime(), Date.parse(extracted)));
+  if (end <= window.start) throw new Error("This export predates the selected reporting month.");
+  const source = {
+    month: request.month, type: descriptor.type, facility: descriptor.facility,
+    periodStart: window.start.toISOString(), periodEndExclusive: end.toISOString(),
+    extractedAt: extracted, extractionTimeBasis: descriptor.extractedAt ? "EXPORT_FILENAME" : "EMAIL_RECEIVED_PROXY",
+    coverageDeclared: false, channel: "EMAIL", filename: descriptor.exportJob, messageId: descriptor.messageId,
+    content: downloadCsv_(descriptor.url),
+  };
+  return previewMonthlySource_(source, user);
+}
+
 function importMonthlyInbox_(request, user) {
   const config = monthlyAccess_(user);
   const simpleImport = request.simple === true;
