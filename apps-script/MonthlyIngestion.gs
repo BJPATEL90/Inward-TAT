@@ -187,6 +187,15 @@ function ingestMonthlySource_(source, user, config) {
     const merged = source.type === "GOODS_INWARD" && source.channel === "GOOGLE_SHEET" && source.goodsSnapshotMode === "SHEET_ROWS_V1"
       ? reconcileMonthlyGoodsSnapshot_(state.records, parsed.records, source)
       : reconcileMonthlyRecords_(state.records, parsed.records);
+    // Do not publish a new revision for an unchanged inbox/source scan. The UI
+    // can show this preview as "no data changes" and let the user reject it.
+    if (!merged.changes.length) {
+      return Object.assign(monthlyPublicState_(state), {
+        duplicate: false,
+        noChanges: true,
+        changeSummary: merged.counts || {},
+      });
+    }
     state.records = [];
     if (source.batch) console.log("Monthly batch: calculating KPIs for " + merged.records.length + " stored source records.");
     const next = {
