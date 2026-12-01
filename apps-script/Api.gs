@@ -62,7 +62,7 @@ function handleApiRequest_(event) {
       if (!event.monthlyPost) throw new Error("Exception saves require POST.");
       return apiResponse_(saveTatException_(event.parameter, auth.user), event);
     }
-    if (["monthlystatus", "monthlyupload", "monthlyrefresh", "monthlyreport", "monthlycsv", "monthlyinbox", "monthlyemailimport", "monthlydailysync"].indexOf(action) !== -1) {
+    if (["monthlystatus", "monthlyupload", "monthlyrefresh", "monthlyreport", "monthlycsv", "monthlyinbox", "monthlyemailimport", "monthlydailysync", "monthlypreview"].indexOf(action) !== -1) {
       if (!event.monthlyPost) throw new Error("Monthly workflow requires POST.");
       const month = String(event.parameter.month || "").trim();
       if (action === "monthlydailysync") return apiResponse_(syncMonthlyDaily_(event.parameter, auth.user), event);
@@ -70,6 +70,11 @@ function handleApiRequest_(event) {
         const request = JSON.parse(String(event.parameter.source || "{}"));
         if (request.month !== month) throw new Error("Email request month differs from the selected month.");
         return apiResponse_(action === "monthlyinbox" ? listMonthlyInbox_(request, auth.user) : importMonthlyInbox_(request, auth.user), event);
+      }
+      if (action === "monthlypreview") {
+        const request = JSON.parse(String(event.parameter.source || "{}"));
+        if (request.month !== month) throw new Error("Preview source month differs from the selected month.");
+        return apiResponse_(previewMonthlySource_(request, auth.user), event);
       }
       if (action === "monthlyreport") return apiResponse_(createMonthlyMis_(month, event.parameter.revision, auth.user), event);
       if (action === "monthlycsv") return apiResponse_(createMonthlyCsv_(month, event.parameter.revision, auth.user), event);
