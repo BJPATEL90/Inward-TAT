@@ -568,6 +568,10 @@ function isApiNumber_(value) {
   return typeof value === "number" && isFinite(value);
 }
 
+function jsonResponse_(payload, event) {
+  return apiResponse_(payload, event);
+}
+
 function apiResponse_(payload, event) {
   return apiTextResponse_(JSON.stringify(payload), event);
 }
