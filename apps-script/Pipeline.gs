@@ -1690,6 +1690,10 @@ function dedupeSheet_(sheetName, keyFunction) {
   const sheet = getSheet_(sheetName);
   const rows = sheetObjects_(sheet);
   if (!rows.length) return;
+  // Large raw exports are deduplicated safely in memory during KPI rebuild.
+  // Avoid destructive clear-and-rewrite operations on large sheets, which can
+  // fail intermittently in the Sheets service and leave the raw sheet empty.
+  if (rows.length > 5000) return;
   const newestByKey = new Map();
   rows.forEach(function (row) {
     const key = keyFunction(row);
